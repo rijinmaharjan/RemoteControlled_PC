@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OmniControl — PC Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c14;
+    --surface: rgba(255,255,255,0.04);
+    --border: rgba(0,210,255,0.15);
+    --accent: #00d2ff;
+    --accent2: #ff3cac;
+    --accent3: #7b2ff7;
+    --text: #c8e0f0;
+    --muted: #4a6278;
+    --danger: #ff4560;
+    --ok: #00e396;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-ui: 'Rajdhani', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    height: 100vh;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,210,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,210,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridShift 20s linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(123,47,247,0.12) 0%, transparent 60%),
+                radial-gradient(ellipse 40% 40% at 90% 80%, rgba(0,210,255,0.08) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  @keyframes gridShift {
+    0% { background-position: 0 0, 0 0; }
+    100% { background-position: 0 40px, 40px 0; }
+  }
+
+  /* Layout */
+  .app {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-rows: 56px 1fr;
+    grid-template-columns: 1fr 320px;
+    height: 100vh;
+    gap: 1px;
+    background: var(--border);
+  }
+
+  /* Header */
+  header {
+    grid-column: 1 / -1;
+    background: rgba(8,12,20,0.95);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 16px;
+  }
+
+  .logo {
+    font-family: var(--font-ui);
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,210,255,0.5);
+    flex-shrink: 0;
+  }
+
+  .logo span { color: var(--accent2); }
+
+  .header-sep {
+    width: 1px;
+    height: 24px;
+    background: var(--border);
+  }
+
+  .connection-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 0 rgba(0,227,150,0.4);
+    animation: pulse 2s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+
+  .pulse-dot.offline {
+    background: var(--danger);
+    box-shadow: 0 0 0 0 rgba(255,69,96,0.4);
+    animation: pulseRed 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,227,150,0.4); }
+    50% { box-shadow: 0 0 0 6px rgba(0,227,150,0); }
+  }
+
+  @keyframes pulseRed {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255,69,96,0.4); }
+    50% { box-shadow: 0 0 0 6px rgba(255,69,96,0); }
+  }
+
+  .header-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .btn {
+    font-family: var(--font-ui);
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 4px;
+    border: 1px solid;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+  }
+
+  .btn-danger {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  .btn-danger:hover {
+    background: rgba(255,69,96,0.15);
+    box-shadow: 0 0 12px rgba(255,69,96,0.2);
+  }
+
+  .btn-accent {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .btn-accent:hover {
+    background: rgba(0,210,255,0.1);
+    box-shadow: 0 0 12px rgba(0,210,255,0.2);
+  }
+
+  /* Main screen mirror panel */
+  .screen-panel {
+    background: rgba(8,12,20,0.9);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .panel-header .label {
+    color: var(--accent);
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-size: 11px;
+  }
+
+  .screen-mirror {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    padding: 16px;
+  }
+
+  .screen-frame {
+    width: 100%;
+    height: 100%;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+    background: #000;
+    box-shadow: 0 0 40px rgba(0,210,255,0.05), inset 0 0 40px rgba(0,0,0,0.5);
+  }
+
+  .screen-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    opacity: 0.95;
+  }
+
+  .screen-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(0,210,255,0.02) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .no-signal {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 2px;
+  }
+
+  .no-signal-icon {
+    font-size: 48px;
+    opacity: 0.3;
+    animation: flicker 3s ease-in-out infinite;
+  }
+
+  @keyframes flicker {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.15; }
+    48%, 52% { opacity: 0.05; }
+  }
+
+  .fps-counter {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ok);
+  }
+
+  /* Sidebar */
+  .sidebar {
+    background: rgba(8,12,20,0.92);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Telemetry */
+  .telemetry-section {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .section-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .metric-row {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .metric {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .metric-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .metric-name {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .metric-value {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .metric-value.warn { color: #ffb800; }
+  .metric-value.danger { color: var(--danger); }
+
+  .progress-track {
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+  }
+
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  .cpu-fill {
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+  }
+  .cpu-fill::after { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+
+  .ram-fill {
+    background: linear-gradient(90deg, var(--accent2), #ff8c69);
+  }
+  .ram-fill::after { background: #ff8c69; box-shadow: 0 0 6px #ff8c69; }
+
+  .net-fill {
+    background: linear-gradient(90deg, #00e396, #7dff9a);
+  }
+  .net-fill::after { background: #7dff9a; box-shadow: 0 0 6px #7dff9a; }
+
+  /* Last command */
+  .last-cmd-section {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .cmd-display {
+    background: rgba(0,210,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent);
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .cmd-prefix {
+    color: var(--accent2);
+    flex-shrink: 0;
+  }
+
+  /* Live log */
+  .log-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 16px;
+  }
+
+  .log-container {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .log-container::-webkit-scrollbar { width: 4px; }
+  .log-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .log-entry {
+    display: flex;
+    gap: 10px;
+    padding: 5px 8px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.4;
+    animation: logIn 0.2s ease-out;
+    border-left: 2px solid transparent;
+  }
+
+  @keyframes logIn {
+    from { opacity: 0; transform: translateX(-6px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .log-entry:hover { background: rgba(255,255,255,0.03); }
+
+  .log-time { color: var(--muted); flex-shrink: 0; }
+
+  .log-type {
+    flex-shrink: 0;
+    width: 60px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .log-msg { color: var(--text); }
+
+  .log-entry.mouse { border-left-color: var(--accent); }
+  .log-entry.mouse .log-type { color: var(--accent); }
+
+  .log-entry.click { border-left-color: var(--accent2); background: rgba(255,60,172,0.04); }
+  .log-entry.click .log-type { color: var(--accent2); }
+
+  .log-entry.key { border-left-color: var(--accent3); }
+  .log-entry.key .log-type { color: #a855f7; }
+
+  .log-entry.sys { border-left-color: var(--danger); background: rgba(255,69,96,0.04); }
+  .log-entry.sys .log-type { color: var(--danger); }
+
+  .log-entry.info { border-left-color: var(--ok); }
+  .log-entry.info .log-type { color: var(--ok); }
+
+  /* Mouse position indicator */
+  .mouse-pos-section {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  .coord {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .coord-label { color: var(--muted); }
+  .coord-val { color: var(--accent); font-size: 13px; font-weight: 600; }
+
+  /* Scanline effect */
+  .scanline {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(0,210,255,0.3), transparent);
+    animation: scanDown 4s linear infinite;
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0.6;
+  }
+
+  @keyframes scanDown {
+    from { top: 56px; }
+    to { top: 100vh; }
+  }
+
+  /* Corner decoration */
+  .corner-deco {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    pointer-events: none;
+  }
+
+  .corner-deco.tl { top: 0; left: 0; border-top: 2px solid var(--accent); border-left: 2px solid var(--accent); }
+  .corner-deco.tr { top: 0; right: 0; border-top: 2px solid var(--accent); border-right: 2px solid var(--accent); }
+  .corner-deco.bl { bottom: 0; left: 0; border-bottom: 2px solid var(--accent); border-left: 2px solid var(--accent); }
+  .corner-deco.br { bottom: 0; right: 0; border-bottom: 2px solid var(--accent); border-right: 2px solid var(--accent); }
+
+</style>
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<div class="app">
+  <!-- Header -->
+  <header>
+    <div class="logo">OMNI<span>CTRL</span></div>
+    <div class="header-sep"></div>
+    <div class="connection-badge">
+      <div class="pulse-dot" id="statusDot"></div>
+      <span id="statusText">CONNECTED · firebase-realtime</span>
+    </div>
+    <div class="header-sep"></div>
+    <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted)" id="hostLabel">HOST: DESKTOP-PC</span>
+    <div class="header-right">
+      <button class="btn btn-accent" onclick="togglePause()">⏸ PAUSE</button>
+      <button class="btn btn-danger" onclick="disconnectAll()">⏻ DISCONNECT</button>
+    </div>
+  </header>
+
+  <!-- Screen Mirror -->
+  <div class="screen-panel">
+    <div class="panel-header">
+      <span class="label">Screen Mirror</span>
+      <span>·</span>
+      <span id="resLabel">1920 × 1080</span>
+      <span>·</span>
+      <span>JPEG 40%</span>
+      <span class="fps-counter" id="fpsCounter">-- FPS</span>
+    </div>
+    <div class="screen-mirror">
+      <div class="screen-frame" id="screenFrame">
+        <div class="corner-deco tl"></div>
+        <div class="corner-deco tr"></div>
+        <div class="corner-deco bl"></div>
+        <div class="corner-deco br"></div>
+        <img id="screenImg" src="" alt="" style="display:none">
+        <div class="screen-overlay"></div>
+        <div class="no-signal" id="noSignal">
+          <div class="no-signal-icon">⬛</div>
+          <div>WAITING FOR SIGNAL</div>
+          <div style="font-size:10px;margin-top:4px;color:var(--muted)">Screen stream will appear here</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+
+    <!-- Telemetry -->
+    <div class="telemetry-section">
+      <div class="section-title">// System Telemetry</div>
+      <div class="metric-row">
+        <div class="metric">
+          <div class="metric-label-row">
+            <span class="metric-name">CPU</span>
+            <span class="metric-value" id="cpuVal">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill cpu-fill" id="cpuBar" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="metric">
+          <div class="metric-label-row">
+            <span class="metric-name">RAM</span>
+            <span class="metric-value" id="ramVal">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill ram-fill" id="ramBar" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="metric">
+          <div class="metric-label-row">
+            <span class="metric-name">LATENCY</span>
+            <span class="metric-value" id="latVal">-- ms</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill net-fill" id="latBar" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Last Command -->
+    <div class="last-cmd-section">
+      <div class="section-title">// Last Command</div>
+      <div class="cmd-display">
+        <span class="cmd-prefix">$&gt;</span>
+        <span id="lastCmd">awaiting input...</span>
+      </div>
+    </div>
+
+    <!-- Mouse Position -->
+    <div class="mouse-pos-section">
+      <div class="coord">
+        <span class="coord-label">X</span>
+        <span class="coord-val" id="mouseX">0</span>
+      </div>
+      <div class="coord">
+        <span class="coord-label">Y</span>
+        <span class="coord-val" id="mouseY">0</span>
+      </div>
+      <div style="margin-left:auto;font-size:10px;color:var(--muted)" id="clickState">NO CLICK</div>
+    </div>
+
+    <!-- Live Log -->
+    <div class="log-section">
+      <div class="section-title" style="margin-bottom:10px">// Live Event Log</div>
+      <div class="log-container" id="logContainer"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // ─── State ───────────────────────────────────────────
+  let paused = false;
+  let frameCount = 0;
+  let lastFpsTime = Date.now();
+  let currentScreenUrl = '';
+
+  // ─── Bridge: Python → JS via pywebview ───────────────
+  // Python calls window.updateTelemetry(data) and window.updateCommand(cmd)
+
+  window.updateTelemetry = function(data) {
+    if (paused) return;
+    // data = { cpu, ram, latency, is_online, screen_url, mouse_x, mouse_y, click, host }
+    setCPU(data.cpu || 0);
+    setRAM(data.ram || 0);
+    setLatency(data.latency || 0);
+    setOnline(data.is_online !== false);
+    if (data.screen_url && data.screen_url !== currentScreenUrl) {
+      setScreen(data.screen_url);
+      currentScreenUrl = data.screen_url;
+    }
+    if (data.mouse_x !== undefined) {
+      document.getElementById('mouseX').textContent = data.mouse_x;
+      document.getElementById('mouseY').textContent = data.mouse_y;
+    }
+    if (data.host) {
+      document.getElementById('hostLabel').textContent = 'HOST: ' + data.host.toUpperCase();
+    }
+  };
+
+  window.updateCommand = function(cmd) {
+    if (paused) return;
+    logCommand(cmd);
+  };
+
+  // ─── UI Update Functions ──────────────────────────────
+  function setCPU(val) {
+    const pct = Math.min(val, 100);
+    const el = document.getElementById('cpuVal');
+    el.textContent = pct.toFixed(1) + '%';
+    el.className = 'metric-value' + (pct > 85 ? ' danger' : pct > 65 ? ' warn' : '');
+    document.getElementById('cpuBar').style.width = pct + '%';
+  }
+
+  function setRAM(val) {
+    const pct = Math.min(val, 100);
+    const el = document.getElementById('ramVal');
+    el.textContent = pct.toFixed(1) + '%';
+    el.className = 'metric-value' + (pct > 90 ? ' danger' : pct > 75 ? ' warn' : '');
+    document.getElementById('ramBar').style.width = pct + '%';
+  }
+
+  function setLatency(ms) {
+    const el = document.getElementById('latVal');
+    el.textContent = ms + ' ms';
+    el.className = 'metric-value' + (ms > 300 ? ' danger' : ms > 150 ? ' warn' : '');
+    const pct = Math.min((ms / 500) * 100, 100);
+    document.getElementById('latBar').style.width = pct + '%';
+  }
+
+  function setOnline(online) {
+    const dot = document.getElementById('statusDot');
+    const txt = document.getElementById('statusText');
+    dot.className = 'pulse-dot' + (online ? '' : ' offline');
+    txt.textContent = online ? 'CONNECTED · firebase-realtime' : 'DISCONNECTED';
+  }
+
+  function setScreen(url) {
+    const img = document.getElementById('screenImg');
+    const noSig = document.getElementById('noSignal');
+    img.onload = () => {
+      noSig.style.display = 'none';
+      img.style.display = 'block';
+      frameCount++;
+    };
+    img.src = url + '?t=' + Date.now();
+  }
+
+  // ─── Log ─────────────────────────────────────────────
+  const MAX_LOG = 120;
+
+  function logCommand(cmd) {
+    const container = document.getElementById('logContainer');
+    const now = new Date();
+    const time = now.toTimeString().slice(0,8);
+
+    let type = 'info', typeLabel = 'INFO', msg = '';
+
+    if (cmd.type === 'mouse_move') {
+      type = 'mouse'; typeLabel = 'MOUSE';
+      msg = `→ (${cmd.x}, ${cmd.y})`;
+      document.getElementById('mouseX').textContent = cmd.x;
+      document.getElementById('mouseY').textContent = cmd.y;
+    } else if (cmd.type === 'click') {
+      type = 'click'; typeLabel = 'CLICK';
+      msg = cmd.button.toUpperCase() + ' CLICK';
+      document.getElementById('clickState').textContent = msg;
+      document.getElementById('lastCmd').textContent = msg;
+      setTimeout(() => document.getElementById('clickState').textContent = 'NO CLICK', 800);
+    } else if (cmd.type === 'keyboard') {
+      type = 'key'; typeLabel = 'KEY';
+      msg = `TYPE "${cmd.text.slice(0,32)}${cmd.text.length > 32 ? '…' : ''}"`;
+      document.getElementById('lastCmd').textContent = msg;
+    } else if (cmd.type === 'system') {
+      type = 'sys'; typeLabel = 'SYS';
+      msg = cmd.action.toUpperCase();
+      document.getElementById('lastCmd').textContent = 'SYSTEM: ' + msg;
+    } else {
+      msg = JSON.stringify(cmd);
+      document.getElementById('lastCmd').textContent = msg.slice(0, 40);
+    }
+
+    const entry = document.createElement('div');
+    entry.className = `log-entry ${type}`;
+    entry.innerHTML = `
+      <span class="log-time">${time}</span>
+      <span class="log-type">${typeLabel}</span>
+      <span class="log-msg">${msg}</span>
+    `;
+    container.appendChild(entry);
+
+    // Keep log trimmed
+    while (container.children.length > MAX_LOG) {
+      container.removeChild(container.firstChild);
+    }
+
+    // Auto-scroll to bottom
+    container.scrollTop = container.scrollHeight;
+  }
+
+  // ─── FPS Counter ─────────────────────────────────────
+  setInterval(() => {
+    const now = Date.now();
+    const elapsed = (now - lastFpsTime) / 1000;
+    const fps = (frameCount / elapsed).toFixed(1);
+    document.getElementById('fpsCounter').textContent = fps + ' FPS';
+    frameCount = 0;
+    lastFpsTime = now;
+  }, 2000);
+
+  // ─── Controls ────────────────────────────────────────
+  function togglePause() {
+    paused = !paused;
+    const btn = document.querySelector('.btn-accent');
+    btn.textContent = paused ? '▶ RESUME' : '⏸ PAUSE';
+    logCommand({ type: 'info', text: paused ? 'Stream paused' : 'Stream resumed' });
+  }
+
+  function disconnectAll() {
+    if (confirm('Disconnect all sessions?')) {
+      setOnline(false);
+      logCommand({ type: 'sys', action: 'disconnect' });
+      if (window.pywebview) window.pywebview.api.disconnect();
+    }
+  }
+
+  // ─── Demo / startup log ──────────────────────────────
+  setTimeout(() => {
+    logCommand({ type: 'info', text: 'OmniControl agent started' });
+    logCommand({ type: 'info', text: 'Firebase connection established' });
+    logCommand({ type: 'info', text: 'Listening for commands...' });
+  }, 300);
+
+  // Demo telemetry (remove in production — Python drives this)
+  (function demoTick() {
+    const cpu = 15 + Math.random() * 30 + Math.sin(Date.now()/3000) * 10;
+    const ram = 45 + Math.random() * 15;
+    const lat = 40 + Math.round(Math.random() * 60);
+    setCPU(cpu);
+    setRAM(ram);
+    setLatency(lat);
+    setTimeout(demoTick, 1500);
+  })();
+</script>
+</body>
+</html>

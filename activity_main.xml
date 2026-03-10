@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ============================================================
+     OmniControl — Android Controller Layout
+     File: app/src/main/res/layout/activity_main.xml
+     ============================================================ -->
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#080C14">
+
+    <!-- ── STATUS BAR ─────────────────────────────────── -->
+    <LinearLayout
+        android:id="@+id/statusBar"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:background="#0D1520"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:orientation="horizontal"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <TextView
+            android:text="OMNICTRL"
+            android:textColor="#00D2FF"
+            android:textSize="14sp"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"/>
+
+        <View
+            android:id="@+id/statusDot"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:layout_marginStart="12dp"
+            android:background="@drawable/dot_green"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"/>
+
+        <TextView
+            android:id="@+id/statusText"
+            android:text="Connecting..."
+            android:textColor="#4A6278"
+            android:textSize="11sp"
+            android:fontFamily="monospace"
+            android:layout_marginStart="6dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"/>
+
+        <!-- Spacer -->
+        <View android:layout_width="0dp" android:layout_height="1dp"
+              android:layout_weight="1"/>
+
+        <!-- CPU / RAM -->
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end">
+
+            <LinearLayout android:orientation="horizontal"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:gravity="center_vertical">
+                <TextView android:id="@+id/cpuLabel"
+                    android:text="CPU 0%" android:textColor="#4A6278"
+                    android:textSize="10sp" android:fontFamily="monospace"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <ProgressBar android:id="@+id/cpuBar"
+                    style="@style/Widget.AppCompat.ProgressBar.Horizontal"
+                    android:layout_width="60dp" android:layout_height="4dp"
+                    android:layout_marginStart="6dp" android:max="100"
+                    android:progressTint="#00D2FF"/>
+            </LinearLayout>
+
+            <LinearLayout android:orientation="horizontal"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:gravity="center_vertical" android:layout_marginTop="2dp">
+                <TextView android:id="@+id/ramLabel"
+                    android:text="RAM 0%" android:textColor="#4A6278"
+                    android:textSize="10sp" android:fontFamily="monospace"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                <ProgressBar android:id="@+id/ramBar"
+                    style="@style/Widget.AppCompat.ProgressBar.Horizontal"
+                    android:layout_width="60dp" android:layout_height="4dp"
+                    android:layout_marginStart="6dp" android:max="100"
+                    android:progressTint="#FF3CAC"/>
+            </LinearLayout>
+
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ── SCREEN MIRROR ───────────────────────────────── -->
+    <ImageView
+        android:id="@+id/screenMirror"
+        android:layout_width="match_parent"
+        android:layout_height="200dp"
+        android:scaleType="fitCenter"
+        android:background="#000000"
+        app:layout_constraintTop_toBottomOf="@id/statusBar"
+        app:layout_constraintStart_toStartOf="parent"
+        android:contentDescription="PC Screen Mirror"/>
+
+    <!-- ── TRACKPAD ─────────────────────────────────────── -->
+    <View
+        android:id="@+id/trackpad"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:background="@drawable/trackpad_bg"
+        app:layout_constraintTop_toBottomOf="@id/screenMirror"
+        app:layout_constraintBottom_toTopOf="@id/clickRow"
+        app:layout_constraintStart_toStartOf="parent"
+        android:layout_marginTop="8dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="4dp"/>
+
+    <!-- ── CLICK BUTTONS ────────────────────────────────── -->
+    <LinearLayout
+        android:id="@+id/clickRow"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:gravity="center_vertical"
+        app:layout_constraintBottom_toTopOf="@id/keyboardRow"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <Button
+            android:id="@+id/btnLeftClick"
+            android:text="LEFT"
+            android:textSize="12sp"
+            android:letterSpacing="0.1"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="4dp"
+            android:backgroundTint="#0D1520"
+            android:textColor="#00D2FF"
+            android:strokeColor="#1A3040"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"/>
+
+        <Button
+            android:id="@+id/btnRightClick"
+            android:text="RIGHT"
+            android:textSize="12sp"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:backgroundTint="#0D1520"
+            android:textColor="#00D2FF"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"/>
+
+        <Button
+            android:id="@+id/btnDoubleClick"
+            android:text="DBL"
+            android:textSize="12sp"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:backgroundTint="#0D1520"
+            android:textColor="#00D2FF"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"/>
+
+        <Button
+            android:id="@+id/btnMute"
+            android:text="🔇"
+            android:textSize="16sp"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="0.7"
+            android:layout_marginStart="4dp"
+            android:backgroundTint="#0D1520"
+            android:textColor="#FF3CAC"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"/>
+
+        <Button
+            android:id="@+id/btnSleep"
+            android:text="💤"
+            android:textSize="16sp"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="0.7"
+            android:layout_marginStart="4dp"
+            android:backgroundTint="#0D1520"
+            android:textColor="#7B2FF7"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"/>
+
+    </LinearLayout>
+
+    <!-- ── KEYBOARD ROW ──────────────────────────────────── -->
+    <LinearLayout
+        android:id="@+id/keyboardRow"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp"
+        android:gravity="center_vertical"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <EditText
+            android:id="@+id/keyboardInput"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:hint="Type and send..."
+            android:textColorHint="#4A6278"
+            android:textColor="#C8E0F0"
+            android:background="@drawable/input_bg"
+            android:textSize="13sp"
+            android:fontFamily="monospace"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:inputType="text"
+            android:imeOptions="actionDone"
+            android:singleLine="true"/>
+
+        <Button
+            android:id="@+id/btnSendText"
+            android:text="SEND"
+            android:textSize="12sp"
+            android:layout_width="72dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:backgroundTint="#00D2FF"
+            android:textColor="#080C14"
+            style="@style/Widget.MaterialComponents.Button"/>
+
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>
